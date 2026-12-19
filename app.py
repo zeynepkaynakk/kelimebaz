@@ -3,10 +3,62 @@ import time
 import urllib.request
 import streamlit as st
 from kelimeler import OZEL_KELIMELER
+import streamlit as st
+import streamlit.components.v1 as components
 
 # 1. SAYFA AYARLARI VE ÖZEL CSS
-st.set_page_config(page_title="Kelimebaz - Özel Wordle & Lingo", page_icon="🎄", layout="centered")
+st.set_page_config(
+    page_title="Kelimebaz - Özel Wordle & Lingo",
+    page_icon="🎄",
+    layout="centered"
+)
 
+# 2. OYUN SEKMELERİ (Üstte tıklanabilir menü oluşturur)
+tab_wordle, tab_tetris, tab_block, tab_connections = st.tabs([
+    "🟩 Wordle & Lingo",
+    "🟦 Tetris",
+    "🟧 Block Blast",
+    "🟪 Connections"
+])
+
+# --- 1. SEKME: SENİN MEVCUT WORDLE & LINGO KODUN ---
+with tab_wordle:
+    # Türkçe karakter uyumlu ve şapkasız büyütme fonksiyonu
+    def tr_upper(text):
+        degisimler = {
+            # ... kendi mevcut kodlarının tamamını bu blok (4 boşluk içeride) altına al ...
+        }
+    # (Mevcut Wordle / Lingo oyununun geri kalan tüm kodları burada duracak)
+
+
+# --- 2. SEKME: TETRİS ---
+with tab_tetris:
+    try:
+        with open("tetris.html", "r", encoding="utf-8") as f:
+            tetris_html = f.read()
+        components.html(tetris_html, height=780, scrolling=True)
+    except FileNotFoundError:
+        st.warning("tetris.html dosyası bulunamadı. GitHub'da app.py ile aynı klasöre yüklediğinden emin ol.")
+
+
+# --- 3. SEKME: BLOCK BLAST ---
+with tab_block:
+    try:
+        with open("block-blast.html", "r", encoding="utf-8") as f:
+            block_html = f.read()
+        components.html(block_html, height=720, scrolling=True)
+    except FileNotFoundError:
+        st.warning("block-blast.html dosyası bulunamadı. GitHub'da app.py ile aynı klasöre yüklediğinden emin ol.")
+
+
+# --- 4. SEKME: CONNECTIONS ---
+with tab_connections:
+    try:
+        with open("connections.html", "r", encoding="utf-8") as f:
+            connections_html = f.read()
+        components.html(connections_html, height=720, scrolling=True)
+    except FileNotFoundError:
+        st.warning("connections.html dosyası bulunamadı. GitHub'da app.py ile aynı klasöre yüklediğinden emin ol.")
 # Türkçe karakter uyumlu ve şapkasız büyütme fonksiyonu
 def tr_upper(text):
     degisimler = {
