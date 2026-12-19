@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Connections (Bağlantılar)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #f8f5ff 0%, #ede7f6 100%);
+      color: #2c3e50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .back-btn {
+      display: inline-block;
+      padding: 8px 14px;
+      background: #ffffff;
+      color: #6c3483;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      border: 1px solid #d7bde2;
+      cursor: pointer;
+    }
+
+    .back-btn:active {
+      transform: scale(0.97);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #2c3e50;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #5d6d7e;
+      text-align: center;
+      margin-bottom: 14px;
+      max-width: 480px;
+    }
+
+    .puzzle-info {
+      font-size: 13px;
+      font-weight: 700;
+      color: #6c3483;
+      margin-bottom: 10px;
+    }
+
+    .solved-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .solved-card {
+      width: 100%;
+      padding: 14px 12px;
+      border-radius: 12px;
+      text-align: center;
+      color: #1c2833;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .solved-title {
+      font-weight: 800;
+      font-size: 14px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .solved-words {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .grid {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .word-card {
+      background: #efefe6;
+      color: #1c2833;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 16px 4px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+      transition: background-color 0.15s, color 0.15s, transform 0.1s;
+      word-break: break-word;
+    }
+
+    .word-card:active {
+      transform: scale(0.95);
+    }
+
+    .word-card.selected {
+      background: #5a594e;
+      color: #ffffff;
+    }
+
+    .mistakes-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #5a594e;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .dot.lost {
+      opacity: 0.2;
+      transform: scale(0.7);
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 24px;
+      border: 1.5px solid #2c3e50;
+      background: #ffffff;
+      color: #2c3e50;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: #6c3483;
+      color: #ffffff;
+      border-color: #6c3483;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .message {
+      margin-top: 12px;
+      min-height: 22px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #6c3483;
+      text-align: center;
+    }
+
+    .next-btn {
+      margin-top: 14px;
+      padding: 12px 24px;
+      background: #27ae60;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+
+    @media (max-width: 380px) {
+      .word-card {
+        font-size: 11px;
+        min-height: 60px;
+        padding: 10px 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <a href="index.html" class="back-btn">← Ana Sayfa</a>
+    <h1>BAĞLANTILAR</h1>
+    <button id="resetBtn" class="back-btn">Sıfırla</button>
+  </div>
+
+  <div class="subtitle">Aynı kategorideki <strong>4 kelimeyi</strong> seç ve grubu bul!</div>
+  <div id="puzzleInfo" class="puzzle-info">Bulmaca 1 / 1</div>
+
+  <div id="solvedContainer" class="solved-container"></div>
+  <div id="grid" class="grid"></div>
+
+  <div class="mistakes-row">
+    <span>Kalan hak:</span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+  </div>
+
+  <div class="controls">
+    <button id="shuffleBtn" class="btn">Karıştır</button>
+    <button id="deselectBtn" class="btn">Seçimi Temizle</button>
+    <button id="submitBtn" class="btn btn-primary" disabled>Gönder</button>
+  </div>
+
+  <div id="message" class="message"></div>
+  <button id="nextBtn" class="next-btn">Sonraki Bulmaca →</button>
+
+  <script>
+    /* =====================================================================
+       BURADAN KENDİ 4'LÜ GRUPLARINI EKLEYEBİLİRSİN!
+       - Her bulmaca 4 gruptan, her grup 4 kelimeden oluşur (toplam 16 kelime).
+       - Sadece "" tırnakların içini doldurman yeterli.
+       - Boş bıraktığın bulmacalar oyunda otomatik olarak atlanır.
+       - Renkler sırasıyla: Sarı (Kolay), Yeşil (Orta), Mavi (Zor), Mor (En Zor).
+       ===================================================================== */
+    const BULMACALAR = [
+      // --- 1. BULMACA (Örnek olarak dolduruldu, değiştirebilirsin) ---
+      [
+        {
+          kategori: "MEYVELER",
+          renk: "#f9df6d",
+          kelimeler: ["ELMA", "ARMUT", "MUZ", "ÜZÜM"]
+        },
+        {
+          kategori: "KAHVALTILIKLAR",
+          renk: "#a0c35a",
+          kelimeler: ["PEYNİR", "ZEYTİN", "BAL", "REÇEL"]
+        },
+        {
+          kategori: "GEZEGENLER",
+          renk: "#b0c4ef",
+          kelimeler: ["MARS", "VENÜS", "JÜPİTER", "SATÜRN"]
+        },
+        {
+          kategori: "DÖRT MEVSİM",
+          renk: "#ba81c5",
+          kelimeler: ["İLKBAHAR", "YAZ", "SONBAHAR", "KIŞ"]
+        }
+      ],
+
+      // --- 2. BULMACA (Senin doldurman için boş taslak) ---
+      [
+        {
+          kategori: "",
+          renk: "#f9df6d",
+          kelimeler: ["", "", "", ""]
+        },
+        {
+          kategori: "",
+          renk: "#a0c35a",
+          kelimeler: ["", "", "", ""]
+        },
+        {
+          kategori: "",
+          renk: "#b0c4ef",
+          kelimeler: ["", "", "", ""]
+        },
+        {
+          kategori: "",
+          renk: "#ba81c5",
+          kelimeler: ["", "", "", ""]
+        }
+      ]
+
+      /* --- YENİ BULMACA EKLEMEK İSTERSEN ---
+         Yukarıdaki ] işaretinden sonra virgül koyup
+         aynı 4'lü bloğu aşağıya yapıştırman yeterli! */
+    ];
+
+    // Sadece 4 grubu ve tüm kelimeleri doldurulmuş bulmacaları al
+    const validPuzzles = BULMACALAR.filter(groups =>
+      groups.length === 4 &&
+      groups.every(g => g.kategori.trim() !== "" && g.kelimeler.length === 4 && g.kelimeler.every(w => w.trim() !== ""))
+    );
+
+    const gridEl = document.getElementById("grid");
+    const solvedContainer = document.getElementById("solvedContainer");
+    const messageEl = document.getElementById("message");
+    const puzzleInfoEl = document.getElementById("puzzleInfo");
+    const submitBtn = document.getElementById("submitBtn");
+    const deselectBtn = document.getElementById("deselectBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dots = document.querySelectorAll(".dot");
+
+    let currentPuzzleIndex = 0;
+    let remainingGroups = [];
+    let currentWords = [];
+    let selectedWords = [];
+    let mistakesLeft = 4;
+    let gameOver = false;
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function loadPuzzle(index) {
+      if (validPuzzles.length === 0) {
+        messageEl.textContent = "Henüz doldurulmuş bir bulmaca yok!";
+        return;
+      }
+
+      currentPuzzleIndex = index % validPuzzles.length;
+      const puzzle = validPuzzles[currentPuzzleIndex];
+      puzzleInfoEl.textContent = `Bulmaca ${currentPuzzleIndex + 1} / ${validPuzzles.length}`;
+
+      remainingGroups = puzzle.map(g => ({ ...g }));
+      currentWords = shuffleArray(puzzle.flatMap(g => g.kelimeler));
+      selectedWords = [];
+      mistakesLeft = 4;
+      gameOver = false;
+
+      solvedContainer.innerHTML = "";
+      messageEl.textContent = "";
+      nextBtn.style.display = "none";
+      updateDots();
+      renderGrid();
+      updateButtons();
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = "";
+      currentWords.forEach(word => {
+        const card = document.createElement("button");
+        card.className = "word-card";
+        card.textContent = word;
+        if (selectedWords.includes(word)) {
+          card.classList.add("selected");
+        }
+        card.addEventListener("click", () => toggleWord(word));
+        gridEl.appendChild(card);
+      });
+    }
+
+    function toggleWord(word) {
+      if (gameOver) return;
+      messageEl.textContent = "";
+
+      if (selectedWords.includes(word)) {
+        selectedWords = selectedWords.filter(w => w !== word);
+      } else if (selectedWords.length < 4) {
+        selectedWords.push(word);
+      }
+      renderGrid();
+      updateButtons();
+    }
+
+    function updateButtons() {
+      submitBtn.disabled = gameOver || selectedWords.length !== 4;
+      deselectBtn.disabled = gameOver || selectedWords.length === 0;
+      shuffleBtn.disabled = gameOver || currentWords.length === 0;
+    }
+
+    function updateDots() {
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle("lost", idx >= mistakesLeft);
+      });
+    }
+
+    function addSolvedCard(group) {
+      const card = document.createElement("div");
+      card.className = "solved-card";
+      card.style.backgroundColor = group.renk;
+
+      const title = document.createElement("div");
+      title.className = "solved-title";
+      title.textContent = group.kategori;
+
+      const words = document.createElement("div");
+      words.className = "solved-words";
+      words.textContent = group.kelimeler.join(", ");
+
+      card.appendChild(title);
+      card.appendChild(words);
+      solvedContainer.appendChild(card);
+    }
+
+    function checkGuess() {
+      if (selectedWords.length !== 4 || gameOver) return;
+
+      const matchedGroup = remainingGroups.find(group =>
+        selectedWords.every(word => group.kelimeler.includes(word))
+      );
+
+      if (matchedGroup) {
+        addSolvedCard(matchedGroup);
+        remainingGroups = remainingGroups.filter(g => g !== matchedGroup);
+        currentWords = currentWords.filter(w => !matchedGroup.kelimeler.includes(w));
+        selectedWords = [];
+        renderGrid();
+
+        if (remainingGroups.length === 0) {
+          messageEl.textContent = "Harika! Tüm grupları buldun! 🎉";
+          gameOver = true;
+          if (validPuzzles.length > 1) {
+            nextBtn.style.display = "inline-block";
+          }
+        } else {
+          messageEl.textContent = "Doğru grup!";
+        }
+      } else {
+        // "Bir kelime dışarıda kaldı" kontrolü
+        const oneAway = remainingGroups.some(group => {
+          const count = selectedWords.filter(w => group.kelimeler.includes(w)).length;
+          return count === 3;
+        });
+
+        mistakesLeft--;
+        updateDots();
+
+        if (mistakesLeft === 0) {
+          messageEl.textContent = "Hakkın bitti! İşte doğru gruplar:";
+          gameOver = true;
+          remainingGroups.forEach(g => addSolvedCard(g));
+          currentWords = [];
+          selectedWords = [];
+          renderGrid();
+          if (validPuzzles.length > 1) {
+            nextBtn.style.display = "inline-block";
+          }
+        } else {
+          messageEl.textContent = oneAway ? "Çok yaklaştın! (3/4 doğru)" : "Bu kelimeler aynı grupta değil.";
+        }
+      }
+
+      updateButtons();
+    }
+
+    submitBtn.addEventListener("click", checkGuess);
+    deselectBtn.addEventListener("click", () => {
+      selectedWords = [];
+      renderGrid();
+      updateButtons();
+    });
+    shuffleBtn.addEventListener("click", () => {
+      currentWords = shuffleArray(currentWords);
+      renderGrid();
+    });
+    resetBtn.addEventListener("click", () => loadPuzzle(currentPuzzleIndex));
+    nextBtn.addEventListener("click", () => loadPuzzle(currentPuzzleIndex + 1));
+
+    loadPuzzle(0);
+  </script>
+</body>
+</html>

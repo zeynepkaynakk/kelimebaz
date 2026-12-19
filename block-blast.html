@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Block Blast</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #fff5eb 0%, #ffe8d6 100%);
+      color: #2c3e50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      touch-action: pan-y;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      display: inline-block;
+      padding: 8px 14px;
+      background: #ffffff;
+      color: #d35400;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      border: 1px solid #f5d0b5;
+      cursor: pointer;
+    }
+
+    .back-btn:active {
+      transform: scale(0.97);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #2c3e50;
+      letter-spacing: 0.5px;
+    }
+
+    .stats {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: #ffffff;
+      padding: 8px 12px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      border: 1px solid #f5d0b5;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #7f8c8d;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: #2c3e50;
+    }
+
+    .board-wrapper {
+      position: relative;
+      background: #2c3545;
+      padding: 8px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(44, 53, 69, 0.25);
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 1 / 1;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 4px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cell {
+      background: #1f2633;
+      border-radius: 6px;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .cell.filled {
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .cell.preview {
+      opacity: 0.55;
+      transform: scale(0.95);
+    }
+
+    .cell.clearing {
+      transform: scale(0.2);
+      opacity: 0;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .tray {
+      width: 100%;
+      max-width: 380px;
+      margin-top: 16px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid #f5d0b5;
+      border-radius: 14px;
+      padding: 12px 8px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      min-height: 112px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .tray-slot {
+      width: 30%;
+      height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .tray-slot.used {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .piece-grid {
+      display: grid;
+      gap: 2px;
+      pointer-events: none;
+    }
+
+    .mini-cell {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    }
+
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      display: grid;
+      gap: 4px;
+      transform: translate(-50%, -85%);
+      opacity: 0.92;
+      filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.3));
+    }
+
+    .ghost-cell {
+      border-radius: 6px;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 8px;
+      background: rgba(25, 32, 44, 0.88);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+
+    .overlay p {
+      margin: 0 0 18px;
+      font-size: 15px;
+      color: #dfe6e9;
+    }
+
+    .action-btn {
+      padding: 12px 28px;
+      background: #e67e22;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(230, 126, 34, 0.4);
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #7f8c8d;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <a href="index.html" class="back-btn">← Ana Sayfa</a>
+    <h1>BLOCK BLAST</h1>
+    <button id="restartBtn" class="back-btn">Yenile</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-label">Skor</div>
+      <div id="score" class="stat-value">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">En Yüksek</div>
+      <div id="bestScore" class="stat-value">0</div>
+    </div>
+  </div>
+
+  <div class="board-wrapper">
+    <div id="board" class="board"></div>
+    <div id="overlay" class="overlay hidden">
+      <h2>Oyun Bitti!</h2>
+      <p id="finalScoreText">Toplam Skor: 0</p>
+      <button id="retryBtn" class="action-btn">Tekrar Oyna</button>
+    </div>
+  </div>
+
+  <div id="tray" class="tray"></div>
+  <div class="hint">Alttaki blokları sürükleyip tahtaya bırak. Satır veya sütunları doldurarak patlat!</div>
+
+  <script>
+    const SIZE = 8;
+    const COLORS = [
+      '#FF6B6B',
+      '#4ECDC4',
+      '#FFD93D',
+      '#6BCB77',
+      '#4D96FF',
+      '#9B59B6',
+      '#FF9F43'
+    ];
+
+    const SHAPES = [
+      [[1]],
+      [[1, 1]],
+      [[1], [1]],
+      [[1, 1, 1]],
+      [[1], [1], [1]],
+      [[1, 1, 1, 1]],
+      [[1], [1], [1], [1]],
+      [[1, 1], [1, 1]],
+      [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+      [[1, 0], [1, 1]],
+      [[0, 1], [1, 1]],
+      [[1, 1], [1, 0]],
+      [[1, 1], [0, 1]],
+      [[1, 1, 1], [0, 1, 0]],
+      [[0, 1, 0], [1, 1, 1]],
+      [[1, 1, 0], [0, 1, 1]],
+      [[0, 1, 1], [1, 1, 0]],
+      [[1, 0, 0], [1, 0, 0], [1, 1, 1]],
+      [[0, 0, 1], [0, 0, 1], [1, 1, 1]],
+      [[1, 1, 1], [1, 0, 0]],
+      [[1, 1, 1], [0, 0, 1]]
+    ];
+
+    const boardEl = document.getElementById('board');
+    const trayEl = document.getElementById('tray');
+    const scoreEl = document.getElementById('score');
+    const bestScoreEl = document.getElementById('bestScore');
+    const overlayEl = document.getElementById('overlay');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const restartBtn = document.getElementById('restartBtn');
+    const retryBtn = document.getElementById('retryBtn');
+
+    let grid = [];
+    let trayPieces = [null, null, null];
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('blockBlastBest') || '0', 10);
+    bestScoreEl.textContent = bestScore;
+
+    let dragging = null;
+    let ghostEl = null;
+    let currentPreview = [];
+
+    function initBoard() {
+      grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      boardEl.innerHTML = '';
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function getCellEl(r, c) {
+      return boardEl.children[r * SIZE + c];
+    }
+
+    function renderBoard() {
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const el = getCellEl(r, c);
+          el.classList.remove('filled', 'preview', 'clearing');
+          if (grid[r][c]) {
+            el.style.backgroundColor = grid[r][c];
+            el.classList.add('filled');
+          } else {
+            el.style.backgroundColor = '#1f2633';
+          }
+        }
+      }
+    }
+
+    function randomPiece() {
+      const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      return { shape, color, used: false };
+    }
+
+    function refillTray() {
+      trayPieces = [randomPiece(), randomPiece(), randomPiece()];
+      renderTray();
+    }
+
+    function renderTray() {
+      trayEl.innerHTML = '';
+      trayPieces.forEach((piece, index) => {
+        const slot = document.createElement('div');
+        slot.className = 'tray-slot' + (piece.used ? ' used' : '');
+        slot.dataset.index = index;
+
+        const rows = piece.shape.length;
+        const cols = piece.shape[0].length;
+        const pGrid = document.createElement('div');
+        pGrid.className = 'piece-grid';
+        pGrid.style.gridTemplateColumns = `repeat(${cols}, 16px)`;
+        pGrid.style.gridTemplateRows = `repeat(${rows}, 16px)`;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const mc = document.createElement('div');
+            if (piece.shape[r][c]) {
+              mc.className = 'mini-cell';
+              mc.style.backgroundColor = piece.color;
+            }
+            pGrid.appendChild(mc);
+          }
+        }
+
+        slot.appendChild(pGrid);
+        slot.addEventListener('pointerdown', (e) => startDrag(e, index));
+        trayEl.appendChild(slot);
+      });
+    }
+
+    function startDrag(e, index) {
+      const piece = trayPieces[index];
+      if (!piece || piece.used) return;
+      e.preventDefault();
+
+      dragging = { index, piece };
+
+      const sampleCell = getCellEl(0, 0).getBoundingClientRect();
+      const cellSize = sampleCell.width;
+      const rows = piece.shape.length;
+      const cols = piece.shape[0].length;
+
+      ghostEl = document.createElement('div');
+      ghostEl.className = 'drag-ghost';
+      ghostEl.style.gridTemplateColumns = `repeat(${cols}, ${cellSize}px)`;
+      ghostEl.style.gridTemplateRows = `repeat(${rows}, ${cellSize}px)`;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const gc = document.createElement('div');
+          if (piece.shape[r][c]) {
+            gc.className = 'ghost-cell';
+            gc.style.backgroundColor = piece.color;
+          }
+          ghostEl.appendChild(gc);
+        }
+      }
+
+      document.body.appendChild(ghostEl);
+      moveGhost(e.clientX, e.clientY);
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    }
+
+    function moveGhost(x, y) {
+      if (!ghostEl) return;
+      ghostEl.style.left = `${x}px`;
+      ghostEl.style.top = `${y}px`;
+      updatePreview();
+    }
+
+    function getTargetCoords() {
+      if (!ghostEl || !dragging) return null;
+      const boardRect = boardEl.getBoundingClientRect();
+      const ghostRect = ghostEl.getBoundingClientRect();
+      const cellStep = boardRect.width / SIZE;
+
+      const relX = ghostRect.left - boardRect.left;
+      const relY = ghostRect.top - boardRect.top;
+
+      const startC = Math.round(relX / cellStep);
+      const startR = Math.round(relY / cellStep);
+
+      return { startR, startC };
+    }
+
+    function canPlace(shape, startR, startC) {
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+          if (!shape[r][c]) continue;
+          const nr = startR + r;
+          const nc = startC + c;
+          if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) return false;
+          if (grid[nr][nc] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    function clearPreview() {
+      currentPreview.forEach(([r, c]) => {
+        const el = getCellEl(r, c);
+        el.classList.remove('preview');
+        if (!grid[r][c]) el.style.backgroundColor = '#1f2633';
+      });
+      currentPreview = [];
+    }
+
+    function updatePreview() {
+      clearPreview();
+      const coords = getTargetCoords();
+      if (!coords) return;
+      const { startR, startC } = coords;
+      const { shape, color } = dragging.piece;
+
+      if (canPlace(shape, startR, startC)) {
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+              const nr = startR + r;
+              const nc = startC + c;
+              const el = getCellEl(nr, nc);
+              el.style.backgroundColor = color;
+              el.classList.add('preview');
+              currentPreview.push([nr, nc]);
+            }
+          }
+        }
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!dragging) return;
+      moveGhost(e.clientX, e.clientY);
+    }
+
+    function onPointerUp() {
+      if (!dragging) return;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+
+      const coords = getTargetCoords();
+      const { index, piece } = dragging;
+
+      clearPreview();
+      if (ghostEl) {
+        ghostEl.remove();
+        ghostEl = null;
+      }
+      dragging = null;
+
+      if (coords && canPlace(piece.shape, coords.startR, coords.startC)) {
+        placePiece(piece, coords.startR, coords.startC);
+        piece.used = true;
+        renderTray();
+
+        if (trayPieces.every(p => p.used)) {
+          refillTray();
+        }
+
+        setTimeout(() => {
+          if (isGameOver()) {
+            finalScoreText.textContent = `Toplam Skor: ${score}`;
+            overlayEl.classList.remove('hidden');
+          }
+        }, 220);
+      }
+    }
+
+    function placePiece(piece, startR, startC) {
+      let placedCount = 0;
+      for (let r = 0; r < piece.shape.length; r++) {
+        for (let c = 0; c < piece.shape[r].length; c++) {
+          if (piece.shape[r][c]) {
+            grid[startR + r][startC + c] = piece.color;
+            placedCount++;
+          }
+        }
+      }
+      addScore(placedCount);
+      renderBoard();
+      checkAndClearLines();
+    }
+
+    function checkAndClearLines() {
+      const fullRows = [];
+      const fullCols = [];
+
+      for (let r = 0; r < SIZE; r++) {
+        if (grid[r].every(cell => cell !== null)) fullRows.push(r);
+      }
+      for (let c = 0; c < SIZE; c++) {
+        if (grid.every(row => row[c] !== null)) fullCols.push(c);
+      }
+
+      const linesCleared = fullRows.length + fullCols.length;
+      if (linesCleared === 0) return;
+
+      fullRows.forEach(r => {
+        for (let c = 0; c < SIZE; c++) getCellEl(r, c).classList.add('clearing');
+      });
+      fullCols.forEach(c => {
+        for (let r = 0; r < SIZE; r++) getCellEl(r, c).classList.add('clearing');
+      });
+
+      const bonus = linesCleared * 10 * linesCleared;
+      addScore(bonus);
+
+      setTimeout(() => {
+        fullRows.forEach(r => {
+          for (let c = 0; c < SIZE; c++) grid[r][c] = null;
+        });
+        fullCols.forEach(c => {
+          for (let r = 0; r < SIZE; r++) grid[r][c] = null;
+        });
+        renderBoard();
+      }, 190);
+    }
+
+    function addScore(points) {
+      score += points;
+      scoreEl.textContent = score;
+      if (score > bestScore) {
+        bestScore = score;
+        bestScoreEl.textContent = bestScore;
+        localStorage.setItem('blockBlastBest', String(bestScore));
+      }
+    }
+
+    function isGameOver() {
+      const remaining = trayPieces.filter(p => !p.used);
+      for (const piece of remaining) {
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (canPlace(piece.shape, r, c)) return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function startGame() {
+      score = 0;
+      scoreEl.textContent = '0';
+      overlayEl.classList.add('hidden');
+      initBoard();
+      renderBoard();
+      refillTray();
+    }
+
+    restartBtn.addEventListener('click', startGame);
+    retryBtn.addEventListener('click', startGame);
+
+    startGame();
+  </script>
+</body>
+</html>
